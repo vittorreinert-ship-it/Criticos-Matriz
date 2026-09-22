@@ -481,6 +481,46 @@
 
     btnResetStatus.addEventListener('click', () => { currentDisplayedRows = currentDayFilteredRows; renderTable(currentDisplayedRows); btnResetStatus.style.display = 'none'; });
 
+    // ========= LÓGICA PARA BAIXAR EXCEL =========
+    btnExcel.addEventListener('click', () => {
+        if (!currentDisplayedRows || currentDisplayedRows.length === 0) {
+            alert("Nenhum dado disponível para exportar.");
+            return;
+        }
+
+        // Mapeia os dados exibidos atualmente para o formato do Excel
+        const dadosExcel = currentDisplayedRows.map(row => {
+            let originalStatus = (getVal(row, 'status') || "").toString().trim();
+            if (originalStatus === "" || originalStatus === "-") originalStatus = "Aguardando Programação";
+            
+            let codeDisplay = (getVal(row, 'item') || "-").toString();
+            if (codeDisplay !== "-" && /^\d+$/.test(codeDisplay)) {
+                codeDisplay = codeDisplay.padStart(4, '0');
+            }
+
+            return {
+                "Item": codeDisplay,
+                "Descrição": getVal(row, 'descricao') || "-",
+                "Qtd Negativo": getVal(row, 'negativo') || "0",
+                "Fábrica": getVal(row, 'fabrica') || "-",
+                "Status (Anotação Original)": originalStatus
+            };
+        });
+
+        // Cria a planilha e o arquivo
+        const ws = XLSX.utils.json_to_sheet(dadosExcel);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Criticos_do_Dia");
+
+        // Pega o título atual (ex: "Itens Críticos - 22 SET") para nomear o arquivo
+        const tituloBruto = document.getElementById('detailsTitle').innerText;
+        const tituloLimpo = tituloBruto.replace(/[^a-zA-Z0-9 ]/g, "").trim().replace(/\s+/g, "_");
+        const nomeArquivo = `Relatorio_${tituloLimpo}.xlsx`;
+
+        // Dispara o download
+        XLSX.writeFile(wb, nomeArquivo);
+    });
+
     // ========= LÓGICA DE BUSCA DE HISTÓRICO DE ITEM =========
     btnSearch.addEventListener('click', runSearch);
     searchInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') runSearch(); });
